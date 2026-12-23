@@ -5,7 +5,7 @@ const {hypot,min,max,abs,cos,sin,atan2}=Math;
 export function runnerAt(x,s,c,north=false){
   const base=groundAt(x,s);
   return {x,s,y:base,base,launchBase:base,north,sticky:false,plunge:0,swimming:false,checkpoint:0,limit:finish+.2,vx:0,vs:0,vy:0,hp:c.hearts,food:3,furthest:s,phase:0,speed:0,
-    dash:0,dashCD:0,slide:0,slideQueue:0,underQueue:0,vaultPush:0,autoVault:false,launchTime:0,pushReady:false,slidePose:0,roofSlide:false,roofPose:0,airPose:0,gaitX:0,gaitS:0,localSide:0,duck:false,dx:0,ds:1,land:0,vault:0,grace:0,
+    dash:0,dashCD:0,slide:0,slideQueue:0,underQueue:0,vaultPush:0,autoVault:false,launchTime:0,pushReady:false,runBreak:1,slidePose:0,roofSlide:false,roofPose:0,airPose:0,gaitX:0,gaitS:0,localSide:0,duck:false,dx:0,ds:1,land:0,vault:0,grace:0,
     surface:surfaceAt(x,s,c,north),grounded:true,angle:0,immune:0,hurt:0,kick:0,shake:0,stagger:0,
     waiting:true,shot:0,wind:0,windTime:c.wind,cd:0,spec:false,refill:0,stuck:0,step:0};
 }
@@ -35,8 +35,11 @@ export function pendingLift(g,dt,fraction){
   if(c.movement==='HD'||p.plunge||p.roofSlide||!(canJump(p,dt)||p.autoVault)||underRoof(p,g.solids))return 0;
   return launchLift+max(0,takeoffSpeed(p,c,dt)-c.gravity*dt)*dt*.5*fraction;
 }
-function jump(p,i,c,legacy,dt,event){
-  const atLip=p.s>=gapStart-5&&p.s<=gapEnd+.05&&p.vs>2.2;
+function jump(p,i,c,legacy,dt,event,forward){
+  // On syrup a brief lift of the thumb can take a runner below the
+  // launch speed in 40 ms. Allow the same pair window as W + Space.
+  const regrip=!legacy&&forward>.55&&p.vs>0&&p.runBreak<=launchPair;
+  const atLip=p.s>=gapStart-5&&p.s<=gapEnd+.05&&(p.vs>2.2||regrip);
   if(c.gap&&atLip)p.vs=max(p.vs,10.35);
   p.launchTime=legacy?0:launchWindow;
   p.pushReady=!legacy&&!p.autoVault&&p.dash<=0&&p.stagger<=0;
@@ -90,7 +93,7 @@ export function move(p,i,yaw,dt,solids,c,event){
   const queued=i.jump>0||p.underQueue>0||legacy&&i.heldJump;
   // A press on either side of an automatic vault's peak takes over
   // once, using only the remaining height of a regular jump.
-  if(queued&&!under&&!p.roofSlide&&(canJump(p)||!legacy&&p.autoVault))jump(p,i,c,legacy,dt,event);
+  if(queued&&!under&&!p.roofSlide&&(canJump(p)||!legacy&&p.autoVault))jump(p,i,c,legacy,dt,event,z);
   i.jump=max(0,i.jump-dt);
   p.underQueue=max(0,p.underQueue-dt);
   if(p.roofSlide){
@@ -284,5 +287,6 @@ export function move(p,i,yaw,dt,solids,c,event){
   if(p.grounded&&!p.duck&&Math.floor(before/Math.PI)!==Math.floor(p.phase/Math.PI))event('foot');
   const goal=p.roofSlide?-atan2(p.vx,p.vs):-facing-.39*clamp(i.right,-1,1);
   p.angle+=atan2(sin(goal-p.angle),cos(goal-p.angle))*(1-Math.exp(-18*dt));
+  p.runBreak=p.grounded&&z>.55&&p.vs>2.2?0:min(1,p.runBreak+dt);
   p.legacy=legacy;p.localSide=p.vx*cos(facing)-p.vs*sin(facing);
 }
