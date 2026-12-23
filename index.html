@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="application-name" content="Border Ball Breakaway">
+<meta name="apple-mobile-web-app-title" content="Breakaway">
+<meta name="theme-color" content="#0b1e2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Run Las Palmas or Maple Ridge. Get through the gate before sundown.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Border Ball Breakaway V3</title>
+<link rel="icon" type="image/png" sizes="32x32" href="./Icons/Breakaway-HD-32.png">
+<link rel="stylesheet" href="./game.css">
+<link rel="stylesheet" href="./hd.css">
+<link rel="stylesheet" href="./stage.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.min.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M5 2h14v2h4v3c0 4-2 6-6 6.4A7 7 0 0 1 13.5 16v3h3l1.5 3H6l1.5-3h3v-3A7 7 0 0 1 7 13.4C3 13 1 11 1 7V4h4zm0 4H3c0 3 1 4 3 5L5 6zm14 0-1 5c2-1 3-2 3-5z" fill-rule="evenodd"/><path d="M12 4.4l1.2 2.5 2.7.4-2 1.9.5 2.8-2.4-1.3L9.6 12l.5-2.8-2-1.9 2.7-.4z" fill="#082033"/></symbol>
+<symbol id="snd" viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="silent" viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><path d="m16 9 6 6m-6 0 6-6" stroke="currentColor" fill="none" stroke-width="2"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3H9m6 0h6v6m0 6v6h-6M9 21H3v-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></symbol>
+<symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+<symbol id="next" viewBox="0 0 30 26"><path d="M0 2h8l8 11L8 24H0l8-11zm13 0h8l8 11-8 11h-8l8-11z"/></symbol>
+<symbol id="jumpIcon" viewBox="0 0 28 28"><path d="m3 13 11-11 11 11h-6v8H9v-8zm6 10h10v3H9z"/></symbol>
+<symbol id="pad" viewBox="0 0 28 23"><path d="M8 4Q4 4 3 10l-1 6q0 6 5 3l4-4h6l4 4q5 3 5-3l-1-6q-1-6-5-6z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M5 10h7m-3.5-3.5v7" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="11.5" r="1.5"/><circle cx="21" cy="8.5" r="1.5"/></symbol>
+<symbol id="mx" viewBox="0 0 36 22" preserveAspectRatio="none"><path fill="#fff6e6" d="M0 0h36v22H0z"/><path fill="#00a873" d="M0 0h12v22H0z"/><path fill="#ef352b" d="M24 0h12v22H24z"/><path fill="#996121" d="m14 8 3-1 3 1 2 4-3-1 1 3-4-2 1-3z"/><path d="M14 11q3 8 8 0" fill="none" stroke="#467343" stroke-width="1.25"/></symbol>
+<symbol id="ca" viewBox="0 0 36 22" preserveAspectRatio="none"><path fill="#fff" d="M0 0h36v22H0z"/><path fill="#ee3036" d="M0 0h8v22H0zM28 0h8v22h-8zM18 3l1.8 3.5 2-1.1-1.1 5 2.3-2 .6 1.4 2.7-.4-.9 2.4 1.1.5-4.4 3 .6 1.4-4.3-.6v3h-.9v-3l-4.3.6.6-1.4-4.4-3 1.1-.5-.9-2.4 2.7.4.6-1.4 2.3 2-1.1-5 2 1.1z"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 1 3.4 7 7.7 1-5.6 5.4 1.3 7.7-6.8-3.7-6.8 3.7 1.3-7.7L1 9l7.6-1z"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 22 3 13C-4 6 5-2 12 5 19-2 28 6 21 13Z"/></symbol>
+<symbol id="ballIcon" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e32d2d" stroke="#fff1d5" stroke-width="2"/><path d="M5 11q18-1 27 23M8 7q17 0 27 23" fill="none" stroke="#fff1d5" stroke-width="2.4"/><path d="M8 22Q7 29 16 32" stroke="#9d2021" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="burrito" viewBox="0 0 44 44"><g transform="rotate(36 22 22)"><rect x="12" y="4" width="20" height="36" rx="7" fill="#f2bd74" stroke="#fff1cf" stroke-width="2"/><ellipse cx="22" cy="9" rx="8" ry="4" fill="#7c391e"/><path d="m15 9 5-4 1 5 3-3 4 3" stroke="#78b53e" stroke-width="3"/><circle cx="23" cy="8" r="2.5" fill="#ff482a"/><path d="M13 20h18v10H13z" fill="#fff7e7"/><path d="M13 22h18v6H13z" fill="#dc3227"/></g></symbol>
+<symbol id="syrup" viewBox="0 0 44 44"><path d="M17 5v9Q7 15 8 31q0 10 14 9 14 1 14-9 0-16-10-17V5Z" fill="#bc5515" stroke="#ffe8a2" stroke-width="2"/><circle cx="30" cy="11" r="4" stroke="#ffe8a2" fill="none" stroke-width="2"/><path d="M16 3h12v7H16z" fill="#f43228"/><path d="M10 21h24v12H10z" fill="#fff6d4"/><path fill="#ed3929" d="m22 21 2 4 4-1-2 3 2 1-5 2-1 2-1-2-5-2 2-1-2-3 4 1z"/></symbol>
+<symbol id="wings" viewBox="0 0 64 84"><path d="M4 4h57v12H9zm11 60h46v12H20zM0 26h25v10H4zm4 16h20v10H9z"/><path d="m43 20 6 13 14 1-10 10 3 13-13-7-12 7 3-13-10-10 14-1z"/></symbol>
+</defs></svg>
+<div id="gameFrame" class="full">
+<canvas id="field" class="full" tabindex="-1" aria-label="3D course"></canvas>
+<div id="wash" class="full"></div>
+<canvas id="paint" class="full"></canvas>
+<div id="hud" class="full" hidden>
+ <div id="hurt"></div>
+ <div id="banner" hidden></div>
+ <div id="lineCaption" hidden role="status"><b></b><span></span></div>
+ <div id="hp"><div id="lives"></div><div id="points"><svg><use href="#star"/></svg><span id="score">0</span></div><div id="miss" hidden>Miss −25</div></div>
+ <div id="task"><div id="titlebar"><span id="number"></span><span id="stage"></span><span id="metres"></span><span id="timer">1:05</span></div><div id="rail"><div id="bar"></div></div>
+  <div id="clockTrack" hidden>
+   <span id="clockLabel">Agent bonus</span><div id="marks" aria-hidden="true"></div><span id="clockArrow" aria-hidden="true">→</span>
+   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 6V3M19 7l1-1M12 10v4l3 1"/></svg>
+   <span id="clockValue"></span>
+  </div>
+  <div id="objective"></div></div>
+ <div id="speed" class="slab"></div>
+ <div id="notice" hidden></div>
+ <div id="tips" class="slab"><span><kbd>WASD</kbd>Move</span><span><kbd>Click</kbd>Throw</span><span><kbd>F</kbd>Auto-aim</span><span><kbd>Space</kbd>Jump</span><span><kbd>Shift</kbd>Dodge</span><span><kbd>C</kbd>Slide</span><span><kbd>Esc</kbd>Pause</span></div>
+ <button id="ammo"></button>
+ <div id="touch">
+  <div id="stick" aria-label="Move"><div id="knob"></div></div>
+  <button id="fire"></button><button id="jump"><svg><use href="#jumpIcon"/></svg>Jump</button>
+  <button id="slide"><svg><use href="#next"/></svg>Slide</button><button id="dash"><svg><use href="#next"/></svg>Dodge</button><button id="swap"></button>
+ </div>
+</div>
+<div id="story" class="full" hidden>
+ <div id="sceneName"></div>
+ <div id="dialogue" role="status" hidden><b></b><span></span></div>
+ <button id="skip" class="quiet">Skip <svg><use href="#next"/></svg></button>
+</div>
+<div id="cover" class="full">
+ <span id="edition">V3</span>
+ <img id="art" alt="" src="./Artwork/Breakaway-HD-cover.webp" draggable="false">
+ <div id="menu">
+  <div id="logo" role="img" aria-label="Border Ball Breakaway">
+   <div class="word" id="border" data-copy="BORDER">BORDER</div><div class="word" id="ball" data-copy="BALL">BALL</div>
+   <svg class="flare"><use href="#wings"/></svg><svg class="flare r"><use href="#wings"/></svg>
+   <div id="script">Breakaway</div><i id="hdMark">V3</i>
+  </div>
+  <div id="routes" role="group" aria-label="Country">
+   <button id="mexico" class="choice sel" aria-pressed="true"><svg class="food"><use href="#mx"/></svg><span>Mexico<small>El Rebote</small></span></button>
+   <button id="canada" class="choice" aria-pressed="false"><svg class="food"><use href="#ca"/></svg><span>Canada<small>Maple Mayhem</small></span></button>
+  </div>
+  <div id="level" role="group" aria-label="Difficulty">
+   <button id="normal" class="choice sel" aria-pressed="true"><span>Normal<small>5 hearts · 168 s</small></span></button>
+   <button id="hard" class="choice" aria-pressed="false"><span>Hard<small>4 hearts · 132 s</small></span></button>
+   <button id="insane" class="choice" aria-pressed="false"><span>Insane<small>4 hearts · 124 s</small></span></button>
+  </div>
+  <button id="play" class="cta"><span>Run Las Palmas</span> <svg><use href="#next"/></svg></button>
+  <div id="menuActions"><button id="best" class="quiet"><svg><use href="#cup"/></svg>Scoreboard</button><button id="help" class="quiet"><svg><use href="#pad"/></svg>How to play</button></div>
+ </div>
+</div>
+<div id="curtain" class="full" hidden>
+ <section class="panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div id="kicker" class="kicker"></div><h2 id="modalTitle"></h2>
+  <div id="bodyText"></div><button class="cta" id="primary"></button>
+  <div id="actions"><button class="quiet" id="second"></button><button class="quiet" id="third"></button></div>
+ </section>
+</div>
+<div id="tools">
+ <button class="round" id="sound" aria-label="Mute sound" title="Sound (M)"><svg><use href="#snd"/></svg></button>
+ <button class="round stretch" id="fs" aria-label="Full screen" title="Full screen"><svg><use href="#expand"/></svg></button>
+ <button class="round" id="pause" aria-label="Pause" title="Pause (P)" hidden><svg><use href="#pauseIcon"/></svg></button>
+</div>
+<div class="full" id="loader" hidden><b id="loadingName"></b><span>Warming up…</span></div>
+</div>
+<dialog id="restoring" class="panel" aria-labelledby="recoveryTitle" aria-describedby="recoveryStatus">
+ <div class="kicker">Paused</div><h2 id="recoveryTitle">Restoring picture</h2>
+ <p id="recoveryStatus">The clock has stopped. Wait for the picture to come back.</p>
+ <p id="restoreHelp" hidden>If the picture stays blank, reload to start a new run. You’ll lose this attempt.</p>
+</dialog>
+<script type="module" src="./main.js"></script>
+</body></html>

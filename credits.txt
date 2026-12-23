@@ -1,0 +1,18 @@
+BORDER BALL BREAKAWAY V3
+Stage 2 • Woodget Arcade
+
+The supplied Border Ball Breakaway and Breakaway HD projects provided the game,
+cast, cover, branding, original interface, rules and starting models.
+
+This edition adds two 728 m courses, six family stories, new dialogue and
+animations, a giant burrito, a syrup jar and four charging animals. Blender
+and Three.js power the 3D scenes. ImageGen supplied the HD skies and shops.
+
+Original game music and sound design combine synthesized instruments and
+effects. Mexico has a mariachi-inspired arrangement. Canada's drum piece is
+an original game composition. The spoken parts use locally processed Microsoft
+David and Zira synthetic voices.
+
+The local Three.js r180 distribution includes its licence at vendor/three/LICENSE.
+See fonts/NOTICES.txt for the supplied Anton, Barlow, Barlow Condensed and
+Permanent Marker font licences.
