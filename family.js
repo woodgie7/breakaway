@@ -1,5 +1,6 @@
 // Gate-side family, matching keepsakes and the three short acted scenes.
 // Dimensions are in metres. The relatives look down the street toward the player.
+import {phaseRate} from './gait.js';
 import {finalGate,finish} from './course.js';
 import {people} from './stories.js';
 import {syllables} from './lines.js';
@@ -422,7 +423,8 @@ function relative(api,runner,who){
    p.x=mix(-1.97,adult?-.31:-.235,r);p.s=focus+.072;
    p.angle=-PI/2;p.hug=hug;p.child=!adult;p.cheer=true;p.talk=second?talking:0;
    const step=quiet?0:match?sin(PI*smooth((t-.11)/1.13))+.46*sin(PI*join):sin(PI*u);
-   rate=4.05*step;phase=u*PI*2.87;
+   // Tie the steps to the ground covered on the way in.
+   rate=4.05*step;p.pace=p.gaitX=2;p.gaitS=0;phase=(p.x+1.97)*phaseRate(p.pace);
    p.reachOut=quiet?0:smooth((t-.46)/.64);
    p.approach=step;p.tag=tag;p.pair=match;
    const stride=quiet?0:match?sin(PI*smooth((t-.11)/1.13)*2)+.49*sin(PI*join):sin(u*PI*2);

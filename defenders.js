@@ -1,5 +1,6 @@
 // Enemy decisions use the run seed only. Decorative particles cannot affect them.
-import {clamp,approach} from './settings.js';
+import {clamp,approach,damp} from './settings.js';
+import {phaseRate,bodyScale} from './gait.js';
 import {widthAt,overlaps,obstructed,spawns,court,groundAt,gapStart,gapEnd} from './course.js';
 import {sticky} from './crossing.js';
 const {sin,cos,hypot,atan2,min,max,abs,PI}=Math;
@@ -14,7 +15,7 @@ export const tierOf=c=>c.density==='Insane'?2:c.density==='Hard'?1:0;
 export function lineup(c,all=false){
   return spawns.map(([x,s,name,range,tier],id)=>({
     tier,behind:false,
-    id,x,x0:x,s,s0:s,y:groundAt(x,s),base:groundAt(x,s),name,range,trait:traits[name],vx:0,vs:0,v:0,phase:id*1.71,
+    id,x,x0:x,s,s0:s,y:groundAt(x,s),base:groundAt(x,s),name,range,trait:traits[name],vx:0,vs:0,v:0,gaitX:0,gaitS:0,speed:0,surge:0,sway:0,phase:id*1.71,
     rate:(1.18+.14*(id%4))*1.19,angle:0,step:0,full:c.enemyHP,hp:c.enemyHP,down:false,
     active:false,state:'watch',timer:0,wind:0,charge:0,cd:.26+id%3*.116,shot:0,hitSide:1,
     slow:0,flash:0,fall:0,evade:0,reaction:0,recover:0,stun:0,impulseX:0,impulseS:0,
@@ -228,6 +229,17 @@ function stepEnemy(e,g,dt){
     if(occupied<c.throwers)telegraph(e,g);
   }
 }
+// Visual only. Ease the direction and lean, and step at the pace of travel.
+function footwork(e,dt){
+  const v=min(9,hypot(e.vx,e.vs)),k=v/max(.001,hypot(e.vx,e.vs)),x=e.gaitX,s=e.gaitS;
+  e.gaitX=damp(x,e.vx*k,18,dt);e.gaitS=damp(s,e.vs*k,18,dt);
+  e.speed=damp(e.speed,v,18,dt);
+  e.step+=dt*v*phaseRate(e.speed,undefined,bodyScale[e.big?'boss':'agent']);
+  const a=(e.gaitX-x)/dt/19,b=(e.gaitS-s)/dt/19;
+  // A defender at angle zero faces back up the course, toward -s.
+  e.surge=damp(e.surge,clamp(a*sin(e.angle)-b*cos(e.angle),-1,1),10,dt);
+  e.sway=damp(e.sway,clamp(-a*cos(e.angle)-b*sin(e.angle),-1,1),10,dt);
+}
 export function defend(g,dt){
   g.volley=max(0,g.volley-dt);
   for(const e of g.enemies){
@@ -239,7 +251,8 @@ export function defend(g,dt){
     e.slow=sticky(g,e)?.32:max(0,e.slow-dt);
     stepEnemy(e,g,dt);
     e.y=e.base=groundAt(e.x,e.s);
-    e.v=e.vx=(e.x-x)/dt;e.vs=(e.s-s)/dt;e.step+=dt*hypot(e.vx,e.vs)*2.2;
+    e.v=e.vx=(e.x-x)/dt;e.vs=(e.s-s)/dt;
+    footwork(e,dt);
   }
 }
 export function react(e,b,c){

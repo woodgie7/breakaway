@@ -1,11 +1,12 @@
 import {approach,clamp,damp} from './settings.js';
 import {finish,groundAt,roofTop,overlaps,surfaceAt,widthAt,inGap,gapStart,gapEnd} from './course.js';
+import {phaseRate} from './gait.js';
 const {hypot,min,max,abs,cos,sin,atan2}=Math;
 
 export function runnerAt(x,s,c,north=false){
   const base=groundAt(x,s);
   return {x,s,y:base,base,launchBase:base,north,sticky:false,plunge:0,swimming:false,checkpoint:0,limit:finish+.2,vx:0,vs:0,vy:0,hp:c.hearts,food:3,furthest:s,phase:0,speed:0,
-    dash:0,dashCD:0,slide:0,slideQueue:0,underQueue:0,vaultPush:0,autoVault:false,launchTime:0,pushReady:false,runBreak:1,slidePose:0,roofSlide:false,roofPose:0,airPose:0,gaitX:0,gaitS:0,localSide:0,duck:false,dx:0,ds:1,land:0,vault:0,grace:0,
+    dash:0,dashCD:0,slide:0,slideQueue:0,underQueue:0,vaultPush:0,autoVault:false,launchTime:0,pushReady:false,runBreak:1,slidePose:0,roofSlide:false,roofPose:0,airPose:0,gaitX:0,gaitS:0,surge:0,sway:0,lead:1,localSide:0,duck:false,dx:0,ds:1,land:0,vault:0,grace:0,
     surface:surfaceAt(x,s,c,north),grounded:true,angle:0,immune:0,hurt:0,kick:0,shake:0,stagger:0,
     waiting:true,shot:0,wind:0,windTime:c.wind,cd:0,spec:false,refill:0,stuck:0,step:0};
 }
@@ -36,6 +37,8 @@ export function pendingLift(g,dt,fraction){
   return launchLift+max(0,takeoffSpeed(p,c,dt)-c.gravity*dt)*dt*.5*fraction;
 }
 function jump(p,i,c,legacy,dt,event,forward){
+  // Push off whichever foot is down. The other knee leads the leap.
+  if(p.grounded)p.lead=p.phase/(2*Math.PI)%1<.5?-1:1;
   // On syrup a brief lift of the thumb can take a runner below the
   // launch speed in 40 ms. Allow the same pair window as W + Space.
   const regrip=!legacy&&forward>.55&&p.vs>0&&p.runBreak<=launchPair;
@@ -279,11 +282,15 @@ export function move(p,i,yaw,dt,solids,c,event){
   p.gaitX=damp(p.gaitX,(p.x-oldX)/dt,21,dt);
   p.gaitS=damp(p.gaitS,(p.s-oldS)/dt,21,dt);
   const v=hypot(p.x-oldX,p.s-oldS)/dt;
+  // Lean into a start or a turn and sit back into a stop. Visual only.
+  const push=(a,b)=>p.dash>0?0:clamp((a*(p.vx-oldVX)+b*(p.vs-oldVS))/(dt*c.accel),-1,1);
+  p.surge=damp(p.surge,push(sin(facing),cos(facing)),10,dt);
+  p.sway=damp(p.sway,push(cos(facing),-sin(facing)),10,dt);
   p.speed=damp(p.speed,v,18,dt);
   p.stuck=force>.3&&v<.25&&!p.vaultPush?p.stuck+dt:0;
   if(p.stuck>.36){event('stuck');p.stuck=-1}
   const before=p.phase;
-  p.phase+=v*dt*c.stride*(p.duck?.12:1);
+  p.phase+=v*dt*phaseRate(p.speed,c.stride)*(p.duck?.12:1);
   if(p.grounded&&!p.duck&&Math.floor(before/Math.PI)!==Math.floor(p.phase/Math.PI))event('foot');
   const goal=p.roofSlide?-atan2(p.vx,p.vs):-facing-.39*clamp(i.right,-1,1);
   p.angle+=atan2(sin(goal-p.angle),cos(goal-p.angle))*(1-Math.exp(-18*dt));
