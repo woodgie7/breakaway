@@ -1,7 +1,7 @@
 import {FileLoader} from 'three';
 
 import {lines} from './lines.js';
-const readings=Object.fromEntries(Object.keys(lines).map(id=>[id,id+'.wav']));
+const readings=Object.fromEntries(Object.keys(lines).map(id=>[id,id+'.mp3']));
 // Fixed project assets, loaded once through the same local asset loader
 // as the models. Both the live mix and the recording mix share PCM data.
 export const files=Object.freeze({...readings,mexico:'mexico.mp3',canada:'canada.mp3',timber:'timber.wav',paving:'paving.wav'});
