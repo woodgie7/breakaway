@@ -3,8 +3,8 @@
 // Only the synchronous drawing call sees these blended positions.
 import {step} from './race.js';
 import {launchLift,launchWindow,pendingLift} from './movement.js';
-const runner=['x','s','y','base','launchBase','angle','phase','slidePose','airPose','roofPose','gaitX','gaitS','land','kick','localSide','speed','vx','vs','vy','shake','hurt','wind','shot','dash','vault'];
-const defender=['x','s','y','base','angle','step','fall'];
+const runner=['x','s','y','base','launchBase','angle','phase','slidePose','airPose','roofPose','gaitX','gaitS','surge','sway','land','kick','localSide','speed','vx','vs','vy','shake','hurt','wind','shot','dash','vault'];
+const defender=['x','s','y','base','angle','step','fall','gaitX','gaitS','speed','surge','sway'];
 const projectile=['x','y','s','age'];
 const wildlife=['x','s','y','age','time'];
 const falling=['time','visualY'];

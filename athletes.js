@@ -2,6 +2,7 @@
 // Ball positions in the 100 Hz game are authoritative for every throw.
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {strideAt,footTrack,bodyScale} from './gait.js';
 const cache=new Map(),loader=new GLTFLoader(),textures=new T.TextureLoader();
 const path=(file)=>new URL(file,import.meta.url).href;
 const {sin,cos,min,max,abs,sqrt,PI}=Math, TAU=PI*2;
@@ -165,7 +166,7 @@ function chain(a,b,c,base,dest,pole,r1,r2,end){
 export function createAthlete(cast,world,type,id,shade){
  const hero=type==='canada'||type==='mexico',boss=type==='boss';
  const a=instance(hero?cast.hero:boss?cast.boss:cast.marshal);
- const root=new T.Group(),body=new T.Group(),scale=boss?1.35:hero?1:.985;
+ const root=new T.Group(),body=new T.Group(),scale=bodyScale[boss?'boss':hero?'hero':'agent'];
  root.add(body);world.add(root);
  body.add(a.scene);body.scale.setScalar(scale);
  a.skin.material=a.skin.material.clone();
@@ -187,22 +188,11 @@ export function createAthlete(cast,world,type,id,shade){
 }
 function kitShader(scene){let f;scene.traverse(n=>{if(n.isSkinnedMesh)f=n.material.onBeforeCompile});return f}
 
-// Cyclic foot track. In the plant interval, dZ/d(distance) is exactly one.
-// The take-off and recovery follow a cubic Hermite curve back to contact.
-function stride(u,out,cadence=1.89){
- const period=TAU/cadence,plant=.235,reach=period*plant*.5;
- if(u<plant){out.y=.112;out.z=period*u-reach;return 0}
- const t=(u-plant)/(1-plant),drift=period*(1-plant);
- out.z=mix(reach,-reach,smooth(t))+drift*(t-3*t*t+2*t*t*t);
- const lift=sin(t*PI);
- out.y=.112+lift*lift*(.373+.151*cos(t*PI))+.086*max(0,sin(2*PI*t))**2;
- return -.93*lift*lift-.37*sin(2*PI*t)
-}
 const base=vec(),goal=vec(),pole=vec(),headQ=quat(),tip=quat(),pelvisQ=quat(),chestQ=quat(),
-      chest=vec(),target=vec(),shoulder=vec(),handTarget=vec(),aim=vec(),ankle=vec(),forward=vec();
+      chest=vec(),target=vec(),shoulder=vec(),handTarget=vec(),aim=vec(),ankle=vec(),forward=vec(),up=vec(0,1,0);
 export function animateAthlete(a,o,speed,phase,wind,shot,downed,time,reduced){
  const {hero,boss,root,body,limbs,bones:B,orb,spare,alt,scale}=a;
- const s=time+a.phaseOffset, breath=sin(3.39*s), run=smooth(speed/(hero?6.4:1.55)), fall=smooth(downed);
+ const s=time+a.phaseOffset, breath=sin(3.39*s), run=smooth(speed/(hero?6.4:2.5)), fall=smooth(downed);
  const hug=o.hug||0,talk=o.talk||0,child=o.child?hug:0,loss=o.loss||0;
  const slide=o.slidePose||0, vault=hero&&!o.legacy&&o.vault>0?sin(PI*sat(o.vault/.29)):0;
  const ground=o.base||0,height=(o.y||0)-ground;
@@ -218,24 +208,45 @@ export function animateAthlete(a,o,speed,phase,wind,shot,downed,time,reduced){
  const release=wind>0?smooth((windup-.32)/.68):shot>0?1-smooth(after/.29):0;
  const drawBack=wind>0?smooth(windup/.59):0,cock=drawBack*(1-release);
  const follow=shot>0?smooth(after/.28)*(1-smooth((after-.28)/.56))*(1-smooth(windup/.6)):0;
- const side=hero?(o.localSide??o.vx)/7.42:(o.v||0)*.137;
- const angle=(o.angle||0)*(hero&&!o.hand?.83:1);
- const pitch=sin(phase-.737), pulse=cos(phase-.737),strideRun=run*(1-air)*(1-slide);
- const hipY=.948-.228*child-.041*loss+breath*.009+(.036*pitch*pitch-.054)*strideRun-.187*dodge-.14*air-.049*hurt-fall*.49-.51*slide-.14*stagger;
+ const angle=(o.angle||0)*(hero&&!o.hand?.83:1),facing=(hero?0:PI)+angle;
+ // Step timing in body-sized units. A cutscene fixes the pace so its phase
+ // can follow distance directly.
+ const pace=(o.pace??speed)/scale,step=strideAt(pace,o.stride);
+ const mid=phase-PI*step.plant,pitch=sin(mid),pulse=cos(mid),strideRun=run*(1-air)*(1-slide);
+ // Feet reach a full step almost at once. Fading them in with speed made
+ // slow runners and every defender skate.
+ const walk=smooth(speed/.55)*(1-air)*(1-slide)*(1-fall);
+ // Travel direction in the actor's own frame. Allow forward running and
+ // sidesteps without turning either character's back away from the camera.
+ forward.set(o.gaitX??o.vx,0,-(o.gaitS??o.vs)).applyAxisAngle(up,-facing);
+ const side=hero?(o.localSide??o.vx)/7.42:forward.x/5.4;
+ forward.divideScalar(max(.3,o.pace??speed)).clampLength(0,1);
+ // Open the hips toward a sidestep, and the other way when backing off.
+ const open=-.62*forward.x*(1-2*smooth((forward.z-.15)/.75))*run*(1-air)*(1-slide);
+ const surge=(o.surge||0)*(1-air),bank=(o.sway||0)*(1-air);
+ // A thrower with set feet steps through the ball. A runner keeps running.
+ const settled=(hero?.45:1)*(1-run)*(1-air)*(1-slide)*(o.cinema?0:1);
+ const back=shot>0&&wind<=0?smooth((after-.45)/.55):0;
+ const brace=settled*(wind>0?drawBack:shot>0?1-back:0);
+ const stepUp=settled*(wind>0?sin(PI*drawBack):sin(PI*back)*.6);
+ const buckle=hero?0:sin(PI*fall);
+ const hipY=.948-.228*child-.041*loss+breath*.009+(.036*pitch*pitch-.054)*strideRun-.187*dodge-(.14-.1*(1-leap))*air-.049*hurt-.18*fall-.3*buckle-.51*slide-.14*stagger-.05*brace;
  const weight=(.043*pulse*strideRun+sin(s*1.85)*.016*(1-run))*(hero?1:-1);
- const hipYaw=.151*pulse*strideRun;
+ const hipYaw=.151*pulse*strideRun+open+brace*(.3*release+.12*follow-.4*cock);
  const landing=o.land||0;
- const lean=o.cheer?-.107:(-.083*side-.36*dodge*(o.dx||0))*(hero?1:.87)-sideHit*.48+.22*slide;
+ const lean=o.cheer?-.107:(-.083*side-.36*dodge*(o.dx||0))*(hero?1:.87)-.1*bank-sideHit*.48+.22*slide;
  root.position.set(o.x,ground,-o.s);
- body.position.set(0,height,0);
+ // Rest a knocked-out body on its side, not halfway through the road.
+ const settle=hero?0:.055*sin(PI*sat(((o.fall||0)-.37)/.21));
+ body.position.set(0,height+(hero?0:(.6*fall+settle)*scale),0);
  body.rotation.order='YXZ';
- body.rotation.set(-.43*fall,(hero?0:PI)+angle,fall*1.41*(o.hitSide||1)+.28*sideHit,'YXZ');
- B.Hips.position.set(weight,hipY-.083*landing,0);
+ body.rotation.set(-.43*fall,facing,fall*1.41*(o.hitSide||1)+.28*sideHit,'YXZ');
+ B.Hips.position.set(weight,hipY-.12*landing,brace*(.06*cock-.13*release));
  pelvisQ.setFromEuler(euler.set(-.04,hipYaw,-.052*pulse*strideRun+lean*.34,'YXZ'));
  orient(B.Hips,pelvisQ);
  chest.copy(B.Chest.initial).applyQuaternion(pelvisQ).add(B.Hips.position);
- const twist=o.cheer?.037:(hero?-.115:-.042)-.203*pulse*run+.32*sideHit+.15*slide-.56*cock+.28*release+.69*follow+.19*hurt;
- const tilt=-.066-.241*child-.118*hug-.093*loss-.197*run-.307*dodge+.14*cock-.185*follow+.221*hurt-.08*air-.12*landing+.97*slide-.21*(o.roofPose||0)-.33*stagger-.38*vault;
+ const twist=o.cheer?.037:(hero?-.115:-.042)-.203*pulse*run+.32*sideHit+.15*slide-.56*cock+.28*release+.69*follow+.19*hurt+.35*open;
+ const tilt=-.066-.241*child-.118*hug-.093*loss-.197*run-.307*dodge+.14*cock-.185*follow+.221*hurt-.08*air-.12*landing+.97*slide-.21*(o.roofPose||0)-.33*stagger-.38*vault-.15*surge;
  chestQ.setFromEuler(euler.set(tilt,twist,lean+.024*breath+.116*cock-.102*follow,'YXZ'));
  orient(B.Chest,chestQ);
  if(a.keepsake){
@@ -270,33 +281,32 @@ export function animateAthlete(a,o,speed,phase,wind,shot,downed,time,reduced){
  const shadowScale=1-.29*min(1,height*.65);
  a.shadow.scale.set(1.62*shadowScale*scale,1.13*shadowScale*scale,1);
 
- // Heading in the actor's own frame. Allow forward running and sidesteps
- // without turning either character's back away from the camera.
- forward.set(hero?(o.gaitX??o.vx):o.v||0,0,hero?-(o.gaitS??o.vs):-(o.vs||0));
- if(!hero&&forward.lengthSq()<.0005)forward.set(0,0,-1);
- forward.divideScalar(max(hero?3.5:.001,forward.length())).applyAxisAngle(T.Object3D.DEFAULT_UP,-body.rotation.y);
+ // Tuck at the top of a leap, then reach for the ground on the way down.
+ const tuck=1-(2*leap-1)**2,reach=1-leap,lead=o.lead||1;
  for(const limb of limbs){
   const {leg,knee,boot,foot,shadow,sign:j}=limb;
   const u=(phase/TAU+(j>0?0:.5))%1;
-  let heel=stride(u,foot,o.stride)*strideRun;
-  const span=foot.z*(hero?1:.511);
-  const travel=span*strideRun;
-  foot.x=j*(.19-.044*run+.149*dodge)-travel*forward.x;
-  foot.z=mix(.087*j,-travel*forward.z,run);
-  foot.y=mix(.112,foot.y,run);
-  foot.y=mix(foot.y,.208+(j>0?.343-.174*leap:.115+.161*leap),air);
-  foot.z=mix(foot.z,j>0?-.334:.529,air);
-  heel+=air*(j>0?-.104:-.82);
+  let heel=footTrack(u,foot,step)*walk*(forward.z>.3?-.3:1);
+  const travel=foot.z*walk,wide=j*(.19-.044*run+.149*dodge),stand=.087*j*(1-walk),front=j===lead;
+  foot.x=wide*cos(open)+stand*sin(open)-travel*forward.x;
+  foot.z=stand*cos(open)-wide*sin(open)-travel*forward.z;
+  foot.y=mix(.112,foot.y,walk);
+  foot.y=mix(foot.y,front?.2+.2*leap+.22*tuck:.16+.13*leap+.2*tuck,air);
+  foot.z=mix(foot.z,front?-.27-.1*leap-.06*tuck:.12+.45*leap,air);
+  heel+=air*(front?.16*reach-.1*leap:-.25-.6*leap-.3*tuck);
+  foot.z+=brace*(j<0?-.36:.2);foot.x+=j*.05*brace;
+  if(j<0)foot.y+=.13*stepUp;else heel-=.5*brace*release;
+  if(fall){foot.z+=j*.2*fall;foot.y+=(j>0?.2:.05)*fall}
   foot.y=mix(foot.y,j>0?.193:.106,slide)+vault*(j>0?.28:.13);
   foot.z=mix(foot.z,j>0?-.71:.42,slide)-vault*(j>0?.22:-.18);
   foot.x+=j*(.17*slide+.1*stagger);
   heel=mix(heel,.78,slide);
   base.copy(leg.initial).applyQuaternion(pelvisQ).add(B.Hips.position);
-  pole.set(j*.217,0,-1);
-  tip.setFromEuler(euler.set(heel,-j*.08,0,'YXZ'));
+  pole.set(j*.217,0,-1).applyAxisAngle(up,open);
+  tip.setFromEuler(euler.set(heel,open-j*.08,0,'YXZ'));
   chain(leg,knee,boot,base,foot,pole,.445,.409,tip);
   if(shadow){
-   ankle.copy(foot).applyAxisAngle(T.Object3D.DEFAULT_UP,body.rotation.y);
+   ankle.copy(foot).applyAxisAngle(up,body.rotation.y);
    shadow.position.x=ankle.x;shadow.position.z=ankle.z-.045;
    shadow.visible=foot.y+height<.294;
    const l=max(.18,1-(foot.y-.112+height)*3.9);
@@ -311,7 +321,7 @@ export function animateAthlete(a,o,speed,phase,wind,shot,downed,time,reduced){
  target.lerp(goal.set(.719,1.767-.81*slide,.281),drawBack);
  target.y-=.15*slide*(1-drawBack);
  aim.set(o.hand?.x??(hero?.41:-.36),o.hand?.y??(hero?1.62:boss?1.92:1.48),o.hand?-o.hand.s:hero?-.25:.32)
-  .applyAxisAngle(T.Object3D.DEFAULT_UP,-body.rotation.y).multiplyScalar(1/scale);
+  .applyAxisAngle(up,-body.rotation.y).multiplyScalar(1/scale);
  target.lerp(aim,release);
  if(o.cheer)target.set(.532,1.826,-.285);
  orb.position.copy(target);orb.rotation.x=-.78+pitch*.17*run;
@@ -336,12 +346,13 @@ export function animateAthlete(a,o,speed,phase,wind,shot,downed,time,reduced){
    handTarget.set(-.51,hipY-.007+sway+.121*run+.231*pulse*run,-.238-.383*pulse*run);
    handTarget.lerp(goal.set(-.61,1.407,-.541),cock);
    handTarget.lerp(goal.set(-.52,1.123,.147),follow);
-   handTarget.x-=.21*air+.204*dodge;
+   handTarget.x-=.21*air+.204*dodge;handTarget.y+=(.12+.2*reach)*air;
    handTarget.lerp(goal.set(-.46,.12,-.23),vault);
    pole.set(-.65,-.64,.95);
    if(o.cheer){handTarget.set(-.353,1.132,-.113);pole.set(-1,-.36,.79)}
    tip.setFromEuler(euler.set(.51+.938*run+.372*pulse*run,.13,-.131))
   }
+  if(fall)handTarget.lerp(goal.set(j*.66,1.3+.1*j,-.24),fall*.75);
   if(o.cinema){
    handTarget.set(j*.41,hipY+.012+.043*breath,-.146);
    if(o.greet&&j===-1){

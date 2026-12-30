@@ -984,7 +984,7 @@ function showSquad(g,view,dt,snap){
   const u=clamp((dx*ax+ds*az)/max(.001,ax*ax+az*az),0,1);
   district.fade(slot,hypot(ds-u*az,dx-u*ax)<1.15,dt,snap);
   e.hand=hand(e,c,true);
-  animateAthlete(slot.model,e,hypot(e.vx,e.vs)*.62,e.step,e.wind>0?1-e.wind/e.charge:0,e.shot,min(1,e.fall*2.7),t,reduced);
+  animateAthlete(slot.model,e,e.speed,e.step,e.wind>0?1-e.wind/e.charge:0,e.shot,min(1,e.fall*2.7),t,reduced);
  }
 }
 let followY=0,followGrade=0,followCrouch=0,camDistance=0;
