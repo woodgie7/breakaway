@@ -2,8 +2,9 @@
 // Ball positions in the 100 Hz game are authoritative for every throw.
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from './vendor/meshoptimizer/meshopt_decoder_reference.js';
 import {strideAt,footTrack,bodyScale} from './gait.js';
-const cache=new Map(),loader=new GLTFLoader(),textures=new T.TextureLoader();
+const cache=new Map(),loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),textures=new T.TextureLoader();
 const path=(file)=>new URL(file,import.meta.url).href;
 const {sin,cos,min,max,abs,sqrt,PI}=Math, TAU=PI*2;
 const mix=(a,b,f)=>a+(b-a)*f, sat=t=>min(1,max(0,t));

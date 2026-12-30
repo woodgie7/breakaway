@@ -14,5 +14,7 @@ an original game composition. The spoken parts use locally processed Microsoft
 David and Zira synthetic voices.
 
 The local Three.js r180 distribution includes its licence at vendor/three/LICENSE.
+The meshoptimizer model decoder (MIT) includes its licence at
+vendor/meshoptimizer/LICENSE.
 See fonts/NOTICES.txt for the supplied Anton, Barlow, Barlow Condensed and
 Permanent Marker font licences.
